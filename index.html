@@ -92,6 +92,28 @@ select,input{width:100%;font:inherit;padding:.7rem;border:2px solid var(--bleu);
 .leg{list-style:none;margin:0;padding:0}
 .jl{margin:.2rem 0;font-size:.92rem;border-bottom:1px dashed var(--ligne)}
 @media (min-width:720px){.graphes{grid-template-columns:2fr 1fr}}
+.nav{display:flex;gap:.2rem;overflow-x:auto;border-bottom:1px solid var(--ligne);margin:.6rem 0}
+.nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--texte);opacity:.75;font:700 .92rem 'Nunito',sans-serif;padding:.6rem .7rem;white-space:nowrap;cursor:pointer}
+.nav button.on{opacity:1;border-bottom-color:var(--or);color:var(--bleu)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .nav button.on{color:var(--or)}}
+:root{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+@media (orientation:landscape){
+  #vue-espace{max-width:70rem;padding:1rem 1.2rem}
+  .stats{grid-template-columns:repeat(4,1fr)}
+  .graphes{grid-template-columns:2fr 1fr}
+  .horloge{font-size:1.5rem;display:inline-block;margin:.2rem 1rem 0 0}
+  .datelongue{display:inline-block;margin:0}
+  .nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--carte);z-index:2}
+}
+@media (orientation:landscape) and (max-height:520px){
+  #vue-connexion{min-height:auto;max-width:34rem;padding:.8rem 1rem}
+  #vue-connexion .icone{font-size:1.6rem}
+  #vue-connexion h1{font-size:1.25rem;margin:.2rem 0 0}
+  #vue-connexion .sous{margin:0}
+  #vue-connexion label{margin:.5rem 0 .2rem}
+  #vue-connexion input{padding:.45rem}
+  .carte{padding:.8rem 1rem}
+}
 </style>
 </head>
 <body>
@@ -100,16 +122,13 @@ select,input{width:100%;font:inherit;padding:.7rem;border:2px solid var(--bleu);
     <div class="icone" aria-hidden="true">🍬</div>
     <h1>Romeo Business SARL</h1>
     <p class="sous">Gestion des présences</p>
-    <label for="acces">Votre accès</label>
-    <select id="acces">
-      <option value="g1">Responsable groupe 1 (6h à 20h)</option>
-      <option value="g2">Responsable groupe 2 (20h à 7h)</option>
-      <option value="patron">Patron</option>
-    </select>
-    <label for="code">Code d’accès</label>
-    <input id="code" type="password" autocomplete="current-password" inputmode="numeric">
+    <label for="email">Adresse e-mail</label>
+    <input id="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none">
+    <label for="code">Mot de passe</label>
+    <input id="code" type="password" autocomplete="current-password">
     <p id="msg" role="status"></p>
     <button class="bouton" id="ok" type="button">Se connecter</button>
+    <p style="margin:1rem 0 0"><button class="petit" id="oublie" type="button">Mot de passe oublié ?</button></p>
   </div>
 </div>
 
@@ -120,6 +139,17 @@ select,input{width:100%;font:inherit;padding:.7rem;border:2px solid var(--bleu);
     <p class="horloge" id="horloge" aria-label="Heure actuelle"></p>
     <p class="datelongue" id="dateLongue"></p>
     <div class="onglets" id="onglets"></div>
+    <div class="nav" id="nav" role="tablist">
+      <button type="button" data-p="dashboard" class="on">Tableau de bord</button>
+      <button type="button" data-p="presence">Présence du jour</button>
+      <button type="button" data-p="personnel">Personnel</button>
+      <button type="button" data-p="paie">Paie</button>
+      <button type="button" data-p="journal">Journal</button>
+      <button type="button" data-p="donnees">Données</button>
+      <button type="button" data-p="parametres">Paramètres</button>
+    </div>
+    <p id="erreurEspace" role="status"></p>
+    <section data-page="dashboard">
     <div class="stats">
       <div><span>Effectif actif</span><strong id="sEff">0</strong></div>
       <div><span>Présents aujourd’hui</span><strong id="sPres">0</strong><small id="sPresDet"></small></div>
@@ -130,29 +160,41 @@ select,input{width:100%;font:inherit;padding:.7rem;border:2px solid var(--bleu);
       <div class="gcarte"><strong>Présences sur 30 jours</strong><div class="barres" id="barres"></div><small id="barresLeg"></small><small> · vert : présents, rouge : absents</small></div>
       <div class="gcarte"><strong>Statut du jour</strong><div class="donut-zone"><div class="donut" id="donut"><span id="donutNum">0</span></div><ul class="leg" id="donutLeg"></ul></div></div>
     </div>
+    <h3 style="margin:1.4rem 0 .3rem">Heures supplémentaires de la semaine</h3>
+    <div id="heures"></div>
+    <h3 style="margin:1.4rem 0 .3rem">Nouveaux arrivants de la semaine</h3>
+    <div id="nouveaux"></div>
+    </section>
+    <section data-page="presence" hidden>
     <h3 id="titreGroupe" style="margin:.8rem 0 0"></h3>
     <p class="bilan" id="bilan"></p>
-    <div class="ajout">
-      <input id="nom" type="text" placeholder="Nom de l’employé" autocomplete="off">
-      <select id="poste"><option value="rouleur">Rouleur de bonbons</option><option value="malaxeur">Malaxeur de pâte</option><option value="cuisinier">Cuisinier</option><option value="nettoyeur">Nettoyeur</option><option value="mesureur">Mesureur de lait</option></select>
-      <button class="bouton" id="ajouter" type="button">Ajouter l’employé</button>
-    </div>
-    <p id="erreurEspace" role="status"></p>
     <div class="actions">
       <button class="petit" id="tous" type="button">Tous présents</button>
       <button class="petit" id="expJour" type="button">Exporter la journée (CSV)</button>
       <button class="petit" id="effacer" type="button">Effacer la journée</button>
     </div>
     <div id="liste"></div>
-    <h3 style="margin:1.4rem 0 .3rem">Heures supplémentaires de la semaine</h3>
-    <div id="heures"></div>
-    <h3 style="margin:1.4rem 0 .3rem">Nouveaux arrivants de la semaine</h3>
-    <div id="nouveaux"></div>
+    </section>
+    <section data-page="personnel" hidden>
+    <h3 style="margin:.8rem 0 .3rem">Ajouter un employé</h3>
+    <div class="ajout">
+      <input id="nom" type="text" placeholder="Nom de l’employé" autocomplete="off">
+      <select id="poste"><option value="rouleur">Rouleur de bonbons</option><option value="malaxeur">Malaxeur de pâte</option><option value="cuisinier">Cuisinier</option><option value="nettoyeur">Nettoyeur</option><option value="mesureur">Mesureur de lait</option></select>
+      <button class="bouton" id="ajouter" type="button">Ajouter l’employé</button>
+    </div>
+    </section>
+    <section data-page="paie" hidden>
+    <h3 style="margin:.8rem 0 .3rem">Paie de la semaine</h3>
+    <p>Le calcul de la paie de la semaine sera ajouté ici, avec le salaire de chaque poste et les heures supplémentaires.</p>
+    </section>
+    <section data-page="journal" hidden>
     <h3 style="margin:1.4rem 0 .3rem">Historique</h3>
     <input type="date" id="dateHisto">
     <div id="histo" style="margin-top:.5rem"></div>
     <h3 style="margin:1.4rem 0 .3rem">Journal d’activité</h3>
     <div id="journal"></div>
+    </section>
+    <section data-page="donnees" hidden>
     <h3 style="margin:1.4rem 0 .3rem">Exporter une période</h3>
     <div class="ajout">
       <label for="dateDu">Du</label><input type="date" id="dateDu">
@@ -166,8 +208,11 @@ select,input{width:100%;font:inherit;padding:.7rem;border:2px solid var(--bleu);
       <div class="actions"><button class="bouton" id="sauvExp" type="button">Exporter une sauvegarde</button><button class="petit" id="sauvImp" type="button">Restaurer une sauvegarde</button></div>
       <input type="file" id="sauvFichier" accept=".json,application/json" hidden>
     </div>
+    </section>
+    <section data-page="parametres" hidden>
     <button class="petit" id="aide" type="button" style="margin-top:1.2rem">Didacticiel</button>
     <button class="bouton" id="sortir" type="button" style="margin-top:1.2rem">Se déconnecter</button>
+  </section>
   </div>
 </div>
 
@@ -181,8 +226,8 @@ select,input{width:100%;font:inherit;padding:.7rem;border:2px solid var(--bleu);
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, addDoc, setDoc, updateDoc, query, where, getDocs, deleteDoc, writeBatch, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, addDoc, setDoc, updateDoc, query, where, getDocs, getDoc, deleteDoc, writeBatch, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
 /* 1. Colle ici la configuration de ton projet Firebase (Paramètres du projet > Vos applications). */
 const firebaseConfig = {
@@ -194,12 +239,6 @@ const firebaseConfig = {
   appId: "1:1035142658311:web:fee34d99aa92da7a7cada2"
 };
 
-/* 2. Les trois comptes à créer dans Firebase > Authentication. Le mot de passe de chaque compte est le code d’accès. */
-const COMPTES = {
-  g1:     { email: "groupe1@romeobusiness.app", nom: "Responsable groupe 1", groupe: 1 },
-  g2:     { email: "groupe2@romeobusiness.app", nom: "Responsable groupe 2", groupe: 2 },
-  patron: { email: "patron@romeobusiness.app",  nom: "Patron", groupe: 0 }
-};
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
 function tic(){
@@ -223,18 +262,18 @@ function vue(){
 window.addEventListener('hashchange', vue);
 vue();
 
-function nomDuCompte(email){
-  for (var k in COMPTES) if (COMPTES[k].email === email) return COMPTES[k].nom;
-  return 'Connecté';
-}
 
 const POSTES = { rouleur: 'Rouleur de bonbons', malaxeur: 'Malaxeur de pâte', cuisinier: 'Cuisinier', nettoyeur: 'Nettoyeur', mesureur: 'Mesureur de lait' };
 const aujourdhui = function(){ return new Date().toLocaleDateString('sv-SE'); };
 const lundi = function(){ var d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.toLocaleDateString('sv-SE'); };
 let groupes = [], actif = 0, coupe = [], employes = [], presences = {}, semaine = [], demo = false, dEmp = [], dPres = {};
 
+function page(n){
+  document.querySelectorAll('[data-page]').forEach(function(s){ s.hidden = s.dataset.page !== n; });
+  document.querySelectorAll('#nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.p === n); });
+}
 function el(t, c, x){ var n = document.createElement(t); if (c) n.className = c; if (x !== undefined) n.textContent = x; return n; }
-function compte(email){ for (var k in COMPTES) if (COMPTES[k].email === email) return COMPTES[k]; return null; }
+let moi = null;
 function erreur(e){ document.getElementById('erreurEspace').textContent = 'Action refusée ou pas de réseau. Réessayez.'; console.error(e); }
 function arreter(){ coupe.forEach(function(f){ f(); }); coupe = []; employes = []; presences = {}; semaine = []; }
 
@@ -243,6 +282,7 @@ function demarrer(c){
   groupes = c.groupe ? [c.groupe] : [1, 2];
   document.getElementById('sauv').hidden = groupes.length < 2;
   majSauv();
+  page('dashboard');
   choisir(groupes[0]);
 }
 function choisir(g){
@@ -459,7 +499,7 @@ async function exporterPeriode(){
 }
 function noter(texte){
   if (demo || !db || !auth || !auth.currentUser) return;
-  var c = compte(auth.currentUser.email);
+  var c = moi;
   addDoc(collection(db, 'journal'), { groupe: actif, jour: aujourdhui(), quand: new Date().toISOString(), auteur: c ? c.nom : '', texte: texte }).catch(function(){});
   setTimeout(chargerJournal, 900);
 }
@@ -553,6 +593,7 @@ function tuto(i){
   document.getElementById('tutoSuiv').textContent = i === ETAPES.length - 1 ? 'Terminer' : 'Suivant';
   document.getElementById('tutoPrec').disabled = i === 0;
   var c = s[2] && document.getElementById(s[2]);
+  var pg = c && c.closest('[data-page]'); if (pg) page(pg.dataset.page);
   if (c) { c.classList.add('surligne'); c.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 }
 function demission(e){
@@ -571,14 +612,25 @@ document.getElementById('ajouter').addEventListener('click', function(){
   champ.value = '';
 });
 
+async function roleDe(u){
+  try {
+    var s = await getDoc(doc(db, 'roles', u.email.toLowerCase()));
+    return s.exists() ? s.data() : null;
+  } catch (e) { return undefined; }
+}
 if (auth) {
-  onAuthStateChanged(auth, function(u){
+  onAuthStateChanged(auth, async function(u){
     if (u) {
-      document.getElementById('bienvenue').textContent = nomDuCompte(u.email);
-      var c = compte(u.email); if (c) demarrer(c);
+      var r = await roleDe(u);
+      if (r === undefined) { msg.textContent = 'Impossible de vérifier votre accès. Vérifiez le réseau.'; location.hash = '#connexion'; return; }
+      if (r === null) { msg.textContent = 'Cette adresse n’a pas d’accès à l’application.'; await signOut(auth); location.hash = '#connexion'; return; }
+      moi = { nom: r.nom || 'Utilisateur', groupe: Number(r.groupe) || 0 };
+      document.getElementById('bienvenue').textContent = moi.nom;
+      demarrer(moi);
       location.hash = '#espace';
-    } else if (location.hash === '#espace' && !demo) {
-      location.hash = '#connexion';
+    } else {
+      moi = null;
+      if (location.hash === '#espace' && !demo) location.hash = '#connexion';
     }
   });
 }
@@ -587,6 +639,7 @@ document.getElementById('dateHisto').addEventListener('change', chargerHisto);
 document.getElementById('tous').onclick = tousPresents;
 document.getElementById('expJour').onclick = exporterJour;
 document.getElementById('expPer').onclick = exporterPeriode;
+document.getElementById('nav').onclick = function(e){ var b = e.target.closest('button'); if (b) page(b.dataset.p); };
 document.getElementById('effacer').onclick = effacer;
 document.getElementById('sauvExp').onclick = sauvegarder;
 document.getElementById('sauvImp').onclick = function(){ document.getElementById('sauvFichier').click(); };
@@ -596,21 +649,27 @@ document.getElementById('tutoSuiv').onclick = function(){ tuto(etape + 1); };
 document.getElementById('tutoPrec').onclick = function(){ tuto(etape - 1); };
 document.getElementById('tutoFin').onclick = function(){ tuto(-1); };
 document.getElementById('ok').addEventListener('click', async function(){
+  var email = document.getElementById('email').value.trim();
   var code = document.getElementById('code').value;
-  var cle = document.getElementById('acces').value;
   if (!auth) { msg.textContent = 'Firebase n’est pas encore configuré dans ce fichier.'; return; }
-  if (!code) { msg.textContent = 'Entrez votre code d’accès.'; return; }
+  if (!email || !code) { msg.textContent = 'Entrez votre adresse e-mail et votre mot de passe.'; return; }
   msg.textContent = 'Connexion en cours…';
   try {
-    await signInWithEmailAndPassword(auth, COMPTES[cle].email, code);
+    await signInWithEmailAndPassword(auth, email, code);
     document.getElementById('code').value = '';
     msg.textContent = '';
-    location.hash = '#espace';
   } catch (e) {
     msg.textContent = (e.code === 'auth/network-request-failed')
       ? 'Pas de réseau. La connexion demande internet.'
-      : 'Code incorrect pour cet accès.';
+      : 'Adresse e-mail ou mot de passe incorrect.';
   }
+});
+document.getElementById('oublie').addEventListener('click', async function(){
+  var email = document.getElementById('email').value.trim();
+  if (!auth) return;
+  if (!email) { msg.textContent = 'Écrivez d’abord votre adresse e-mail.'; return; }
+  try { await sendPasswordResetEmail(auth, email); } catch (e) {}
+  msg.textContent = 'Si cette adresse existe, un e-mail pour changer le mot de passe vient d’être envoyé.';
 });
 
 document.getElementById('sortir').addEventListener('click', async function(){
