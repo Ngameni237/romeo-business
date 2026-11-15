@@ -624,7 +624,8 @@ if (auth) {
       var r = await roleDe(u);
       if (r === undefined) { msg.textContent = 'Impossible de vérifier votre accès. Vérifiez le réseau.'; location.hash = '#connexion'; return; }
       if (r === null) { msg.textContent = 'Cette adresse n’a pas d’accès à l’application.'; await signOut(auth); location.hash = '#connexion'; return; }
-      moi = { nom: r.nom || 'Utilisateur', groupe: Number(r.groupe) || 0 };
+      if (typeof r.groupe !== 'number' || [0, 1, 2].indexOf(r.groupe) < 0) { msg.textContent = 'Rôle invalide : le champ « groupe » doit être un nombre (0, 1 ou 2).'; await signOut(auth); location.hash = '#connexion'; return; }
+      moi = { nom: r.nom || 'Utilisateur', groupe: r.groupe };
       document.getElementById('bienvenue').textContent = moi.nom;
       demarrer(moi);
       location.hash = '#espace';
